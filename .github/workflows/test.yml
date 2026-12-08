@@ -59,17 +59,18 @@ jobs:
         run: |
           anchor build
           anchor keys sync
-      - name: Run tests
-        run: anchor test
-      - name: Diagnose deploy
-        if: failure()
+      # A program loaded into the test validator's genesis (how `anchor test`
+      # normally starts it) reports "Program is not deployed" on this Solana
+      # release, while a regular deploy works. Run the validator here and let
+      # `anchor test` deploy to it
+      - name: Start local validator
         run: |
-          pkill -f solana-test-validator || true
-          sleep 3
-          solana-test-validator --reset --quiet --ledger /tmp/ledger &
-          sleep 20
-          solana config set -u localhost
-          solana program deploy -v target/deploy/test_program.so 2>&1 || true
-          sleep 3
-          solana program show "$(solana address -k target/deploy/test_program-keypair.json)" || true
-          grep -iE "verif|elf|sbpf|load|program" /tmp/ledger/validator.log | grep -v datapoint | tail -n 40 || true
+          nohup solana-test-validator --reset --quiet --ledger .anchor/test-ledger > validator.out 2>&1 &
+          for _ in $(seq 60); do
+            solana cluster-version -u localhost >/dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          echo "local validator did not start" >&2
+          exit 1
+      - name: Run tests
+        run: anchor test --skip-local-validator
