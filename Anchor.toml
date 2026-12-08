@@ -23,3 +23,8 @@ wallet = "~/.config/solana/id.json"
 
 [scripts]
 test = "bun test"
+
+[test]
+# Load the program with the upgradeable loader in `anchor test`, the same
+# loader it is deployed with on devnet and mainnet
+upgradeable = true

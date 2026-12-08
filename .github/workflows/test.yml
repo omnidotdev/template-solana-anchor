@@ -12,11 +12,11 @@ jobs:
     timeout-minutes: 30
     runs-on: ubuntu-latest
     env:
-      # Match the Anchor CLI to the newest release `anchor-lang` resolves to
-      # (no Cargo.lock is committed), and the Solana CLI to the version that
-      # Anchor release is tested against
+      # Match the Anchor CLI to the newest release `anchor-lang` resolves to (no
+      # Cargo.lock is committed). The Solana CLI must ship platform-tools new
+      # enough to build that dependency tree (edition 2024 manifests)
       ANCHOR_VERSION: 0.32.3
-      SOLANA_VERSION: 4.1.2
+      SOLANA_VERSION: 3.1.14
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
