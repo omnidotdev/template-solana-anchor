@@ -61,3 +61,8 @@ jobs:
           anchor keys sync
       - name: Run tests
         run: anchor test
+      - name: Show validator logs
+        if: failure()
+        run: |
+          tail -n 200 .anchor/test-ledger/validator.log || true
+          cat .anchor/program-logs/* || true
