@@ -9,23 +9,54 @@ on:
 jobs:
   test:
     name: Run tests ⚓
-    timeout-minutes: 15
+    timeout-minutes: 30
     runs-on: ubuntu-latest
+    env:
+      # Keep in step with `anchor-lang` in the program's Cargo.toml and the
+      # Solana CLI release Anchor tests that version against
+      ANCHOR_VERSION: 0.32.1
+      SOLANA_VERSION: 2.3.0
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
+      # A raw template checkout carries {{program-name}} placeholders (an
+      # invalid crate name and Rust identifier), so CI substitutes a throwaway
+      # name to build the program. The rename runs only while placeholders
+      # remain, so a generated project, which has a real name, skips it
+      - name: Scaffold template for build
+        run: |
+          if grep -q '{{' Anchor.toml; then
+            sed -i \
+              -e 's/{{program-name}}/test_program/g' \
+              -e 's/{{project-name}}/test-project/g' \
+              -e 's/{{description}}/Test project/g' \
+              Anchor.toml Cargo.toml package.json programs/*/Cargo.toml \
+              programs/*/src/lib.rs tests/*.ts
+          fi
       - name: Install Solana CLI
         run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
-          echo "$HOME/.local/share/solana/install/active_release/bin" >> $GITHUB_PATH
+          sh -c "$(curl -sSfL "https://release.anza.xyz/v${SOLANA_VERSION}/install")"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
       - name: Install Anchor CLI
-        run: cargo install --git https://github.com/coral-xyz/anchor avm --locked --force
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL -o "$HOME/.local/bin/anchor" \
+            "https://github.com/solana-foundation/anchor/releases/download/v${ANCHOR_VERSION}/anchor-${ANCHOR_VERSION}-x86_64-unknown-linux-gnu"
+          chmod +x "$HOME/.local/bin/anchor"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # `anchor test` deploys with, and the local validator funds, this wallet
+      - name: Create a test wallet
+        run: solana-keygen new --no-bip39-passphrase --silent --outfile "$HOME/.config/solana/id.json"
       - name: Install dependencies
         run: bun install
+      # The first build generates the program keypair; `keys sync` then points
+      # `declare_id!` and Anchor.toml at it so the deployed program matches
       - name: Build program
-        run: anchor build
+        run: |
+          anchor build
+          anchor keys sync
       - name: Run tests
         run: anchor test
