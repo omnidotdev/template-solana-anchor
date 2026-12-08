@@ -61,8 +61,13 @@ jobs:
           anchor keys sync
       - name: Run tests
         run: anchor test
-      - name: Show validator logs
+      - name: Diagnose deploy
         if: failure()
         run: |
-          tail -n 200 .anchor/test-ledger/validator.log || true
-          cat .anchor/program-logs/* || true
+          grep -iE "verif|elf|sbpf|program" .anchor/test-ledger/validator.log | tail -n 50 || true
+          solana-test-validator --reset --quiet --ledger /tmp/ledger &
+          sleep 15
+          solana config set -u localhost
+          solana program deploy -v target/deploy/*.so || true
+          file target/deploy/*.so; ls -la target/deploy
+          cargo build-sbf --version
