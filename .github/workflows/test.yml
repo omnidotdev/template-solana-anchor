@@ -12,10 +12,11 @@ jobs:
     timeout-minutes: 30
     runs-on: ubuntu-latest
     env:
-      # Keep in step with `anchor-lang` in the program's Cargo.toml and the
-      # Solana CLI release Anchor tests that version against
+      # Keep ANCHOR_VERSION in step with `anchor-lang` in the program's
+      # Cargo.toml. The Solana CLI must ship platform-tools new enough to build
+      # the current crates.io dependency tree (edition 2024), which 2.x lacks
       ANCHOR_VERSION: 0.32.1
-      SOLANA_VERSION: 2.3.0
+      SOLANA_VERSION: 3.1.14
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
