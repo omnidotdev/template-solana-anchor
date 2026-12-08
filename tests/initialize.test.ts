@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
 import * as anchor from "@coral-xyz/anchor";
@@ -12,6 +12,15 @@ const idl = JSON.parse(
   readFileSync("./target/idl/{{program-name}}.json", "utf-8"),
 );
 const program = new anchor.Program(idl, provider);
+
+// A program only becomes invocable from the slot after the one it was deployed
+// in, so let the validator move past the deploy before sending transactions
+beforeAll(async () => {
+  const deploySlot = await provider.connection.getSlot();
+  while ((await provider.connection.getSlot()) <= deploySlot + 1) {
+    await Bun.sleep(100);
+  }
+});
 
 describe("initialize", () => {
   test("stores the authority and bump in the config PDA", async () => {
