@@ -64,10 +64,12 @@ jobs:
       - name: Diagnose deploy
         if: failure()
         run: |
-          grep -iE "verif|elf|sbpf|program" .anchor/test-ledger/validator.log | tail -n 50 || true
-          solana-test-validator --reset --quiet --ledger /tmp/ledger &
-          sleep 15
+          pkill -f solana-test-validator || true
+          sleep 3
+          solana-test-validator --reset --quiet --ledger /tmp/ledger --log &
+          sleep 20
           solana config set -u localhost
-          solana program deploy -v target/deploy/*.so || true
-          file target/deploy/*.so; ls -la target/deploy
-          cargo build-sbf --version
+          solana program deploy -v target/deploy/test_program.so 2>&1 || true
+          sleep 3
+          solana program show "$(solana address -k target/deploy/test_program-keypair.json)" || true
+          grep -iE "verif|elf|sbpf|load|program" /tmp/ledger/validator.log | grep -v datapoint | tail -n 40 || true
