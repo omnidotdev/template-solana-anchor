@@ -12,10 +12,10 @@ jobs:
     timeout-minutes: 30
     runs-on: ubuntu-latest
     env:
-      # Match the Anchor CLI to the newest release `anchor-lang` resolves to (no
-      # Cargo.lock is committed). The Solana CLI must ship platform-tools new
-      # enough to build that dependency tree (edition 2024 manifests)
-      ANCHOR_VERSION: 0.32.3
+      # Keep ANCHOR_VERSION in step with `anchor-lang` in the program's
+      # Cargo.toml. The Solana CLI must ship platform-tools new enough to build
+      # the current crates.io dependency tree (edition 2024 manifests)
+      ANCHOR_VERSION: 0.32.1
       SOLANA_VERSION: 3.1.14
     steps:
       - uses: actions/checkout@v6
