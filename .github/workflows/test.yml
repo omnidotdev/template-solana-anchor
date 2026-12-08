@@ -65,11 +65,13 @@ jobs:
       # `anchor test` deploy to it
       - name: Start local validator
         run: |
-          nohup solana-test-validator --reset --quiet --ledger .anchor/test-ledger > validator.out 2>&1 &
+          mkdir -p .anchor
+          nohup solana-test-validator --reset --quiet --ledger .anchor/test-ledger > .anchor/validator.out 2>&1 &
           for _ in $(seq 60); do
-            solana cluster-version -u localhost >/dev/null 2>&1 && exit 0
+            solana block-height -u localhost >/dev/null 2>&1 && exit 0
             sleep 1
           done
+          cat .anchor/validator.out >&2
           echo "local validator did not start" >&2
           exit 1
       - name: Run tests
