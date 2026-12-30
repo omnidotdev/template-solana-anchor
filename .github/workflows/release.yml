@@ -6,11 +6,18 @@ on:
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
+permissions:
+  contents: write
+  pull-requests: write
+
 jobs:
   release:
+    # Runs in projects scaffolded from this template, not in the template repo
+    # itself: the template has no version of its own to release
+    if: ${{ !github.event.repository.is_template }}
     uses: omnidotdev/.github/.github/workflows/release.yml@master
     secrets: inherit
     with:
       install-command: bun install
-      version-script: changeset version
+      version-script: bun changeset version
       publish-script: ""
